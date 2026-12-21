@@ -31,9 +31,11 @@
                 <span>Data is refreshing. Please check back in a few minutes.</span>
             </div>
         {% endif %}
-        {# Everyone sees that a bulk archive is running. #}
+        {# Banner to show bulk archive is in progress. channel-grid.js
+           looks for data-bulk-archive-running, to keep the table's view
+           while you reload to check progress. #}
         {% if bulkArchiving %}
-            <div class="mb-4 flex items-center gap-3 rounded-md border border-blue-200 bg-blue-50 p-4 text-sm text-blue-800" role="status">
+            <div data-bulk-archive-running class="mb-4 flex items-center gap-3 rounded-md border border-blue-200 bg-blue-50 p-4 text-sm text-blue-800" role="status">
                 {{ spinner() }}
                 <span>Archiving {{ bulkArchiving.total }} {{ 'channel' if bulkArchiving.total == 1 else 'channels' }}: {{ bulkArchiving.done }} done so far. Reload the page to check progress.</span>
             </div>
@@ -112,6 +114,8 @@
             class="mt-4 flex items-center justify-between gap-3 rounded-md border border-gray-200 bg-white px-4 py-2 text-sm shadow-sm">
             <p><span data-bulk-count></span> selected</p>
             <div data-bulk-ids hidden></div>
+            {# The search, to keep after archiving. channel-grid.js fills it in. #}
+            <input type="hidden" name="q">
             <button type="button" data-bulk-open
                 class="cursor-pointer rounded-md border border-red-300 bg-white px-3 py-1.5 text-sm font-medium text-red-700 hover:bg-red-50 focus:outline-2 focus:outline-offset-2 focus:outline-gray-900">Archive selected</button>
         </form>
@@ -151,6 +155,8 @@
             </p>
             <div class="mt-6 flex items-center gap-3">
                 <form method="post" data-archive-form>
+                    {# The search, to keep after archiving. channel-grid.js fills it in. #}
+                    <input type="hidden" name="q">
                     <button class="cursor-pointer rounded-md bg-red-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-red-800 focus:outline-2 focus:outline-offset-2 focus:outline-gray-900">
                         Archive channel
                     </button>
