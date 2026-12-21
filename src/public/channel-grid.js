@@ -432,6 +432,20 @@ const SHOWN_FROM = {
 const readRows = () =>
 	JSON.parse(document.getElementById('channel-data')?.textContent || '[]');
 
+// Save the grids view (sort, filters and page) before an archive is completed 
+// and restore this state when the page reloads
+const VIEW_KEY = 'channel-grid-view';
+const takeSavedView = () => {
+	try {
+		const saved = sessionStorage.getItem(VIEW_KEY);
+		sessionStorage.removeItem(VIEW_KEY);
+		return saved ? JSON.parse(saved) : undefined;
+	} catch {
+		// Storage is blocked or the view is unreadable: start as normal.
+		return undefined;
+	}
+};
+
 if (container) {
 	const status =
 		container.dataset.status === 'archived' ? 'archived' : 'active';
@@ -465,6 +479,8 @@ if (container) {
 			autoHeaderHeight: true,
 		},
 		rowData: rows,
+		// Only the Active tab has Archive buttons, so only it has a saved view.
+		initialState: status === 'active' ? takeSavedView() : undefined,
 		getRowId: ({data}) => data.id,
 		rowHeight: 56,
 		domLayout: 'autoHeight',
@@ -516,6 +532,33 @@ if (container) {
 	});
 
 	container.hidden = rows.length === 0;
+
+	// An archive form (archive-dialog.js's or bulk-archive.js's) is being sent,
+	// which reloads the page. Saves the view to put back afterwards, and sends
+	// the search so the server keeps it.
+	document.addEventListener('submit', (event) => {
+		const form = event.target;
+		if (!form.matches('[data-archive-form], #bulk-archive-form')) {
+			return;
+		}
+
+		const q = form.querySelector('input[name="q"]');
+		if (q) {
+			q.value = new URLSearchParams(location.search).get('q') ?? '';
+		}
+
+		// Only the view: not the ticked channels, which may be archived by
+		// then, nor which columns are shown, which depends on the screen size.
+		const {sort, filter, pagination} = api.getState();
+		try {
+			sessionStorage.setItem(
+				VIEW_KEY,
+				JSON.stringify({sort, filter, pagination}),
+			);
+		} catch {
+			// Storage is blocked: the grid resets after archiving, as before.
+		}
+	});
 
 	// Shows or hides columns to fit the screen.
 	for (const [colId, breakpoint] of Object.entries(SHOWN_FROM)) {

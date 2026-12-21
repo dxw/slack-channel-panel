@@ -86,6 +86,19 @@ const slackResponses = {
 			created: 1_600_000_000,
 		},
 	},
+	// Archivable as it has only 1 member, for archiving with a search.
+	'conversations.info CZ1': {
+		channel: {
+			id: 'CZ1',
+			name: 'zz-channel-01',
+			is_archived: false,
+			is_member: true,
+			num_members: 1,
+			topic: {value: ''},
+			purpose: {value: ''},
+			created: 1_600_000_000,
+		},
+	},
 	'conversations.history C789': {
 		messages: [
 			{type: 'message', user: 'U1', ts: String(nowSeconds - 200 * DAY_SECONDS)},
@@ -418,6 +431,29 @@ describe('archiving a channel', () => {
 
 		assert.ok(!html.includes('#quiet-channel archived.'));
 	});
+
+	it('keeps the search when going back to the dashboard', async () => {
+		const body = new URLSearchParams({q: ' zz channel '});
+		const res = await post('/channels/CZ1/archive', {body, cookie});
+
+		assert.equal(res.status, 302);
+		assert.equal(res.headers.get('location'), '/?q=zz+channel');
+		assert.ok(archivedIds.includes('CZ1'));
+	});
+
+	it('keeps the search when refusing to archive', async () => {
+		const body = new URLSearchParams({q: 'test'});
+		const res = await post('/channels/C123/archive', {body, cookie});
+
+		assert.equal(res.headers.get('location'), '/?q=test');
+	});
+
+	it('goes back to the dashboard with no search if the search is blank', async () => {
+		const body = new URLSearchParams({q: '   '});
+		const res = await post('/channels/C123/archive', {body, cookie});
+
+		assert.equal(res.headers.get('location'), '/');
+	});
 });
 
 describe('archiving several channels', () => {
@@ -462,6 +498,23 @@ describe('archiving several channels', () => {
 
 		const again = await (await get('/', cookie)).text();
 		assert.ok(!again.includes('Archived 1 channel.'));
+	});
+
+	it('keeps the search when going back to the dashboard', async () => {
+		const body = new URLSearchParams([
+			['ids', 'CZ2'],
+			['q', 'zz'],
+		]);
+		const res = await post('/channels/archive', {body, cookie});
+		assert.equal(res.headers.get('location'), '/?q=zz');
+		await waitForBulkArchive();
+	});
+
+	it('keeps the search when refusing', async () => {
+		const body = new URLSearchParams({q: 'zz'});
+		const res = await post('/channels/archive', {body, cookie});
+
+		assert.equal(res.headers.get('location'), '/?q=zz');
 	});
 
 	it('asks for at least one channel', async () => {

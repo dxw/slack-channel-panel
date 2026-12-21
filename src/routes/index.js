@@ -29,6 +29,15 @@ const homeUrl = ({status, q = ''}) => {
 	return query ? `/?${query}` : '/';
 };
 
+/**
+ * Work out the URL that both archive routes redirect to afterwards.
+ * archive form sent (channel-grid.js adds it). Only the search text is sent,
+ * not a URL, so this can't send people to another site.
+ * @param {import('express').Request} req
+ */
+const backToDashboard = (req) =>
+	homeUrl({status: 'active', q: String(req.body?.q ?? '').trim()});
+
 router.get('/', (req, res) => {
 	// Show active channels unless ?status=archived is asked for.
 	const status = req.query.status === 'archived' ? 'archived' : 'active';
@@ -106,14 +115,14 @@ router.post('/channels/archive', (req, res) => {
 			type: 'error',
 			text: 'Select at least one channel to archive.',
 		};
-		return res.redirect('/');
+		return res.redirect(backToDashboard(req));
 	}
 	if (ids.length > MAX_BULK_ARCHIVE) {
 		req.session.notice = {
 			type: 'error',
 			text: `You can archive at most ${MAX_BULK_ARCHIVE} channels at a time.`,
 		};
-		return res.redirect('/');
+		return res.redirect(backToDashboard(req));
 	}
 	try {
 		req.session.bulkArchiveId = startBulkArchive({
@@ -129,7 +138,7 @@ router.post('/channels/archive', (req, res) => {
 			text: 'Some channels are already being archived. Try again when that’s finished.',
 		};
 	}
-	res.redirect('/');
+	res.redirect(backToDashboard(req));
 });
 
 // Archives a channel, then goes back to the dashboard with a message. The
@@ -141,7 +150,7 @@ router.post('/channels/:id/archive', async (req, res) => {
 			type: 'error',
 			text: 'That channel can’t be archived from the dashboard.',
 		};
-		return res.redirect('/');
+		return res.redirect(backToDashboard(req));
 	}
 	try {
 		await archiveChannelById({
@@ -159,7 +168,7 @@ router.post('/channels/:id/archive', async (req, res) => {
 					: `Couldn’t archive #${channel.name}. Try again, or archive it in Slack.`,
 		};
 	}
-	res.redirect('/');
+	res.redirect(backToDashboard(req));
 });
 
 export default router;
