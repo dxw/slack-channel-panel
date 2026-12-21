@@ -182,6 +182,13 @@ const numberFilter = (key) => ({
 	filterValueGetter: ({data}) => data[key],
 });
 
+const DATE_FORMATTER = new Intl.DateTimeFormat('en-GB', {
+	timeZone: 'Europe/London',
+	year: 'numeric',
+	month: 'numeric',
+	day: 'numeric',
+});
+
 /**
  * Compares a date in the grid with the filter's, by day, as the filter
  * expects: negative if the grid's is earlier.
@@ -189,12 +196,7 @@ const numberFilter = (key) => ({
  * @param {Date} cellDate
  */
 const compareDays = (filterDate, cellDate) => {
-	const parts = new Intl.DateTimeFormat('en-GB', {
-		timeZone: 'Europe/London',
-		year: 'numeric',
-		month: 'numeric',
-		day: 'numeric',
-	}).formatToParts(cellDate);
+	const parts = DATE_FORMATTER.formatToParts(cellDate);
 	const part = (type) => Number(parts.find((item) => item.type === type).value);
 	const day = new Date(part('year'), part('month') - 1, part('day'));
 	return day.getTime() - filterDate.getTime();
