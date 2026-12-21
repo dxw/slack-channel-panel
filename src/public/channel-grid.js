@@ -591,7 +591,7 @@ if (container) {
 		try {
 			sessionStorage.setItem(
 				VIEW_KEY,
-				JSON.stringify({sort, filter, pagination}),
+				JSON.stringify({sort, filter, pagination, partialColumnState: true}),
 			);
 		} catch {
 			// Storage is blocked: the grid resets after archiving, as before.
