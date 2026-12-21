@@ -31,9 +31,11 @@
                 <span>Data is refreshing. Please check back in a few minutes.</span>
             </div>
         {% endif %}
-        {# Everyone sees that a bulk archive is running. #}
+        {# Banner to show bulk archive is in progress. channel-grid.js
+           looks for data-bulk-archive-running, to keep the table's view
+           while you reload to check progress. #}
         {% if bulkArchiving %}
-            <div class="mb-4 flex items-center gap-3 rounded-md border border-blue-200 bg-blue-50 p-4 text-sm text-blue-800" role="status">
+            <div data-bulk-archive-running class="mb-4 flex items-center gap-3 rounded-md border border-blue-200 bg-blue-50 p-4 text-sm text-blue-800" role="status">
                 {{ spinner() }}
                 <span>Archiving {{ bulkArchiving.total }} {{ 'channel' if bulkArchiving.total == 1 else 'channels' }}: {{ bulkArchiving.done }} done so far. Reload the page to check progress.</span>
             </div>

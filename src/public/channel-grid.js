@@ -435,13 +435,26 @@ const SHOWN_FROM = {
 const readRows = () =>
 	JSON.parse(document.getElementById('channel-data')?.textContent || '[]');
 
-// Save the grids view (sort, filters and page) before an archive is completed 
-// and restore this state when the page reloads
+// Save the grid's view (sort, filters and page) before an archive is sent,
+// and restore it when the page reloads. A bulk archive carries on after the
+// reload, and you reload to check its progress, so the view is kept (and
+// updated) across reloads until it has finished.
 const VIEW_KEY = 'channel-grid-view';
+
+/** Whether the page says a bulk archive is running. */
+const bulkArchiveRunning = () =>
+	Boolean(document.querySelector('[data-bulk-archive-running]'));
+
+/**
+ * The view saved before archiving. Removed once used, unless a bulk archive
+ * is still running, when it's needed again for the next reload.
+ */
 const takeSavedView = () => {
 	try {
 		const saved = sessionStorage.getItem(VIEW_KEY);
-		sessionStorage.removeItem(VIEW_KEY);
+		if (!bulkArchiveRunning()) {
+			sessionStorage.removeItem(VIEW_KEY);
+		}
 		return saved ? JSON.parse(saved) : undefined;
 	} catch {
 		// Storage is blocked or the view is unreadable: start as normal.
@@ -571,6 +584,21 @@ if (container) {
 		});
 	});
 
+	/** Saves the view, to put back when the page loads again. */
+	const saveView = () => {
+		// Only the view: not the ticked channels, which may be archived by
+		// then, nor which columns are shown, which depends on the screen size.
+		const {sort, filter, pagination} = api.getState();
+		try {
+			sessionStorage.setItem(
+				VIEW_KEY,
+				JSON.stringify({sort, filter, pagination, partialColumnState: true}),
+			);
+		} catch {
+			// Storage is blocked: the grid resets after archiving, as before.
+		}
+	};
+
 	// An archive form (archive-dialog.js's or bulk-archive.js's) is being sent,
 	// which reloads the page. Saves the view to put back afterwards, and sends
 	// the search so the server keeps it.
@@ -585,18 +613,26 @@ if (container) {
 			q.value = new URLSearchParams(location.search).get('q') ?? '';
 		}
 
-		// Only the view: not the ticked channels, which may be archived by
-		// then, nor which columns are shown, which depends on the screen size.
-		const {sort, filter, pagination} = api.getState();
-		try {
-			sessionStorage.setItem(
-				VIEW_KEY,
-				JSON.stringify({sort, filter, pagination, partialColumnState: true}),
-			);
-		} catch {
-			// Storage is blocked: the grid resets after archiving, as before.
-		}
+		saveView();
 	});
+
+	// The page is being left, e.g. reloaded to check a bulk archive's
+	// progress. While one is running, saves the view as it is now (with any
+	// changes since the last reload) for the next load. Only in a tab that
+	// already has a saved view, i.e. one that sent an archive.
+	if (status === 'active') {
+		window.addEventListener('pagehide', () => {
+			let hasSavedView = false;
+			try {
+				hasSavedView = sessionStorage.getItem(VIEW_KEY) !== null;
+			} catch {
+				// Storage is blocked: nothing to keep.
+			}
+			if (hasSavedView && bulkArchiveRunning()) {
+				saveView();
+			}
+		});
+	}
 
 	// Shows or hides columns to fit the screen.
 	for (const [colId, breakpoint] of Object.entries(SHOWN_FROM)) {
