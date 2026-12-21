@@ -628,7 +628,7 @@ if (container) {
 			} catch {
 				// Storage is blocked: nothing to keep.
 			}
-			if (hasSavedView && bulkArchiveRunning()) {
+			if (hasSavedView) {
 				saveView();
 			}
 		});
