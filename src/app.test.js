@@ -508,12 +508,14 @@ describe('archiving several channels', () => {
 
 	it('keeps the search when going back to the dashboard', async () => {
 		const body = new URLSearchParams([
-			['ids', 'CZ2'],
+			['ids', 'CZ1'],
 			['q', 'zz'],
 		]);
+		const previousArchives = archivedIds.length;
 		const res = await post('/channels/archive', {body, cookie});
 		assert.equal(res.headers.get('location'), '/?q=zz');
 		await waitForBulkArchive();
+		assert.deepEqual(archivedIds.slice(previousArchives), ['CZ1']);
 	});
 
 	it('keeps the search when refusing', async () => {
